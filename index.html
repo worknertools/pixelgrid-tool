@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Type play</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>网格像素风格生成器 - 极致无缝版</title>
+    <style>
+        :root { --primary: #000000; }
+        html, body { margin: 0; padding: 0; height: 100%; width: 100%; overflow: hidden; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #ffffff; color: #333; }
+        .card { display: flex; width: 100vw; height: 100vh; }
+        .left-panel {
+            flex: 0 0 350px; height: 100%; background: #ffffff;
+            display: flex; flex-direction: column; padding: 30px;
+            box-sizing: border-box; border-right: 1px solid #f0f0f0;
+            overflow-y: auto; z-index: 10;
+        }
+        .right-panel {
+            flex: 1; height: 100%; display: flex; justify-content: center;
+            align-items: center; overflow: hidden; background: #e2e2e5; padding: 30px; 
+            box-sizing: border-box; cursor: default;
+        }
+        #canvasContainer { width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
+        canvas { 
+            max-width: 90%; max-height: 90%; aspect-ratio: 3 / 4; 
+            background: #ffffff; display: block; object-fit: contain;
+            /* 关键渲染属性：防止缩放时的模糊和缝隙 */
+            image-rendering: -moz-crisp-edges;
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+        }
+        .controls { display: flex; flex-direction: column; gap: 18px; margin-bottom: 25px; border-bottom: 1px solid #f5f5f5; padding-bottom: 20px; }
+        .control-group { display: flex; flex-direction: column; gap: 8px; }
+        .control-header { display: flex; justify-content: space-between; align-items: center; }
+        .value-display { font-size: 11px; font-weight: bold; color: var(--primary); }
+        .eye-toggle { cursor: pointer; display: flex; align-items: center; color: #888; transition: 0.2s; }
+        .eye-toggle:hover { color: #000; }
+        .eye-toggle.hidden-state { color: #ccc; }
+        .color-input-group { display: flex; gap: 6px; }
+        .color-input-group input { flex: 1; width: 0; height: 28px; border: 1px solid #ddd; box-sizing: border-box; background: #fff; outline: none; }
+        input[type="color"] { cursor: pointer; padding: 0; }
+        input[type="color"]::-webkit-color-swatch { border: none; }
+        input[type="text"] { padding: 8px; font-size: 13px; font-weight: 600; color: #111; outline: none; border: 1px solid #ddd; }
+        button { padding: 8px 16px; cursor: pointer; border: none; background: var(--primary); color: white; font-weight: 600; transition: 0.2s; margin-bottom: 6px; font-size: 13px; }
+        button:hover { opacity: 0.8; }
+        .download-group { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+        .download-group button { font-size: 11px; padding: 10px 2px; background: #000; color: #fff; margin-bottom: 0; }
+        .btn-full { background: #B7410E !important; color: #ffffff !important; }
+        .upload-btn { 
+            border: 1px solid #000; padding: 15px; display: flex; align-items: center; justify-content: center; 
+            min-height: 50px; text-align: center; cursor: pointer; margin-bottom: 20px; 
+            font-size: 12px; color: #ffffff; background: #000000; box-sizing: border-box;
+        }
+        input[type="range"] { -webkit-appearance: none; width: 100%; height: 1px; background: #e0e0e0; outline: none; margin: 10px 0; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 2px; height: 14px; background: #000; cursor: pointer; }
+        select { padding: 6px; border: 1px solid #ddd; background: #fff; font-size: 12px; outline: none; }
+        label { font-size: 11px; font-weight: bold; color: #888; text-transform: uppercase; }
+        .footer-copyright { margin-top: auto; padding-top: 20px; font-size: 11px; font-weight: 600; color: #000; text-align: center; text-transform: uppercase; }
+        #fileInfo, #bgFileInfo { display: none; align-items: center; justify-content: center; gap: 8px; color: #fff; }
+        #fileName, #bgFileName { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .remove-icon { font-weight: bold; color: #999; cursor: pointer; padding: 0 5px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="left-panel">
+        <div class="upload-btn" id="uploadWrapper">
+            <div id="uploadPrompt">上传图片 / Upload Image</div>
+            <div id="fileInfo">
+                <span id="fileName"></span>
+                <span class="remove-icon" id="removeBtn">X</span>
+            </div>
+            <input type="file" id="imageInput" accept="image/*" style="display:none">
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>方向 / Orientation</label>
+                <select id="orientation">
+                    <option value="horizontal" selected>横向 (Horizontal)</option>
+                    <option value="vertical">纵向 (Vertical)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>背景图 / Background Image</label>
+                <div class="upload-btn" style="min-height:35px; padding:8px; font-size:11px; margin-bottom:0;" id="bgUploadWrapper">
+                    <div id="bgUploadPrompt">上传背景图 / Background</div>
+                    <div id="bgFileInfo">
+                        <span id="bgFileName"></span>
+                        <span class="remove-icon" id="removeBgBtn">X</span>
+                    </div>
+                    <input type="file" id="bgImageInput" accept="image/*" style="display:none">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>分段数量 / Segments</label>
+                    <span id="rowVal" class="value-display">30</span>
+                </div>
+                <input type="range" id="rowSlider" min="5" max="100" value="30">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>网格基准 / Grid Base</label>
+                    <span id="gridVal" class="value-display">48</span>
+                </div>
+                <input type="range" id="gridSlider" min="12" max="156" step="12" value="48">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>图形缩放 / Zoom</label>
+                    <span id="zoomVal" class="value-display">100%</span>
+                </div>
+                <input type="range" id="zoomSlider" min="10" max="500" value="100">
+            </div>
+
+            <div class="control-group">
+                <div class="control-header">
+                    <label>自定义文字 / Block Text</label>
+                    <div id="textEyeToggle" class="eye-toggle">
+                        <svg id="eyeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </div>
+                </div>
+                <input type="text" id="customTextInput" placeholder="输入文字内容（如 1/24）">
+            </div>
+
+            <div class="control-group">
+                <label>文字颜色</label>
+                <select id="textColor">
+                    <option value="black">纯黑</option>
+                    <option value="white">纯白</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>画布背景色</label>
+                <div class="color-input-group">
+                    <input type="color" id="bgColor" value="#ffffff">
+                    <input type="text" id="bgColorHex" value="#ffffff" maxlength="7">
+                </div>
+            </div>
+        </div>
+
+        <label style="margin-bottom: 8px; display: block;">导出 Export</label>
+        <div class="download-group">
+            <button onclick="download('jpg')">JPG</button>
+            <button onclick="download('png')">PNG</button>
+            <button onclick="download('svg')">SVG</button>
+        </div>
+        
+        <button class="btn-full" style="width:100%" onclick="processImage(true)">随机色彩</button>
+        <div class="footer-copyright">© 2026 design by Type Play</div>
+    </div>
+
+    <div class="right-panel" id="rightPanel">
+        <div id="canvasContainer">
+            <canvas id="mainCanvas"></canvas>
+        </div>
+    </div>
+</div>
+
+<script>
+    const canvas = document.getElementById('mainCanvas');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const rightPanel = document.getElementById('rightPanel');
+    
+    const EXPORT_WIDTH = 3000;
+    const EXPORT_HEIGHT = 4000;
+    canvas.width = EXPORT_WIDTH;
+    canvas.height = EXPORT_HEIGHT;
+
+    let originalImage = null, backgroundLayerImage = null, blockData = [];
+    let isTextVisible = true, currentZoom = 1.0, offsetX = 0, offsetY = 0;
+    let isDragging = false, lastMouseX = 0, lastMouseY = 0;
+    let renderRequested = false; 
+    const THRESHOLD = 250;
+
+    function requestRender() {
+        if (renderRequested) return;
+        renderRequested = true;
+        requestAnimationFrame(() => {
+            renderCanvas();
+            renderRequested = false;
+        });
+    }
+
+    window.onload = () => { processImage(false); updateAllSliders(); };
+
+    function updateAllSliders() {
+        document.querySelectorAll('input[type="range"]').forEach(el => {
+            const val = (el.value - el.min) / (el.max - el.min) * 100;
+            el.style.background = `linear-gradient(to right, #000 ${val}%, #e0e0e0 ${val}%)`;
+        });
+    }
+
+    rightPanel.addEventListener('wheel', e => {
+        e.preventDefault();
+        const delta = e.deltaY > 0 ? -0.05 : 0.05;
+        currentZoom = Math.max(0.1, Math.min(5.0, currentZoom + delta));
+        document.getElementById('zoomSlider').value = Math.round(currentZoom * 100);
+        document.getElementById('zoomVal').innerText = Math.round(currentZoom * 100) + '%';
+        updateAllSliders();
+        requestRender();
+    }, { passive: false });
+
+    rightPanel.addEventListener('mousedown', e => {
+        isDragging = true; lastMouseX = e.clientX; lastMouseY = e.clientY;
+        rightPanel.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        const rect = canvas.getBoundingClientRect();
+        offsetX += (dx * (canvas.width / rect.width));
+        offsetY += (dy * (canvas.height / rect.height));
+        lastMouseX = e.clientX; lastMouseY = e.clientY;
+        requestRender();
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; rightPanel.style.cursor = 'default'; });
+
+    const setupUpload = (wrapperId, inputId, promptId, infoId, nameId, callback) => {
+        const wrapper = document.getElementById(wrapperId);
+        const input = document.getElementById(inputId);
+        wrapper.addEventListener('click', (e) => { if (e.target.classList.contains('remove-icon')) return; input.click(); });
+        input.addEventListener('change', e => {
+            const file = e.target.files?.[0];
+            if (file) {
+                document.getElementById(nameId).innerText = file.name;
+                document.getElementById(promptId).style.display = 'none';
+                document.getElementById(infoId).style.display = 'flex';
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => { callback(img); URL.revokeObjectURL(url); input.value = ""; };
+                img.src = url;
+            }
+        });
+    };
+
+    setupUpload('uploadWrapper', 'imageInput', 'uploadPrompt', 'fileInfo', 'fileName', img => { originalImage = img; processImage(false); });
+    setupUpload('bgUploadWrapper', 'bgImageInput', 'bgUploadPrompt', 'bgFileInfo', 'bgFileName', img => { backgroundLayerImage = img; requestRender(); });
+
+    document.getElementById('removeBtn').onclick = e => {
+        e.stopPropagation(); originalImage = null; offsetX = offsetY = 0;
+        document.getElementById('uploadPrompt').style.display = 'block';
+        document.getElementById('fileInfo').style.display = 'none';
+        processImage(false);
+    };
+
+    document.getElementById('removeBgBtn').onclick = e => {
+        e.stopPropagation(); backgroundLayerImage = null;
+        document.getElementById('bgUploadPrompt').style.display = 'block';
+        document.getElementById('bgFileInfo').style.display = 'none';
+        requestRender();
+    };
+
+    document.getElementById('bgColor').oninput = e => {
+        document.getElementById('bgColorHex').value = e.target.value.toUpperCase();
+        requestRender(); 
+    };
+    document.getElementById('bgColorHex').oninput = e => {
+        const val = e.target.value;
+        if(/^#[0-9A-F]{6}$/i.test(val)) { document.getElementById('bgColor').value = val; requestRender(); }
+    };
+
+    document.getElementById('textColor').onchange = requestRender;
+    document.getElementById('customTextInput').oninput = requestRender;
+    document.getElementById('orientation').onchange = () => processImage(false);
+    document.getElementById('zoomSlider').oninput = e => {
+        currentZoom = e.target.value / 100;
+        document.getElementById('zoomVal').innerText = e.target.value + '%';
+        updateAllSliders();
+        requestRender();
+    };
+
+    ['rowSlider', 'gridSlider'].forEach(id => {
+        document.getElementById(id).oninput = e => {
+            document.getElementById(id.replace('Slider', 'Val')).innerText = e.target.value;
+            updateAllSliders();
+            processImage(false);
+        };
+    });
+
+    document.getElementById('textEyeToggle').onclick = function() {
+        isTextVisible = !isTextVisible;
+        this.classList.toggle('hidden-state', !isTextVisible);
+        this.querySelector('svg').innerHTML = isTextVisible 
+            ? '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle>'
+            : '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+        requestRender();
+    };
+
+    function processImage(isRandom = false) {
+        if (!originalImage) { blockData = []; requestRender(); return; }
+        if (isRandom && blockData.length > 0) { applyRandomPalette(); return; }
+
+        blockData = [];
+        const orient = document.getElementById('orientation').value;
+        const segs = parseInt(document.getElementById('rowSlider').value);
+        const base = parseInt(document.getElementById('gridSlider').value);
+        
+        const sampleW = base * 2;
+        const sampleH = segs * 2;
+        const tCanv = document.createElement('canvas');
+        tCanv.width = sampleW; tCanv.height = sampleH;
+        const tCtx = tCanv.getContext('2d', { alpha: false });
+        tCtx.drawImage(originalImage, 0, 0, sampleW, sampleH);
+        const imgData = tCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+        const getPixelColor = (nx, ny) => {
+            const ix = Math.floor(nx * (sampleW - 1));
+            const iy = Math.floor(ny * (sampleH - 1));
+            const idx = (iy * sampleW + ix) * 4;
+            return { r: imgData[idx], g: imgData[idx+1], b: imgData[idx+2] };
+        };
+
+        if (orient === 'horizontal') {
+            const uw = EXPORT_WIDTH / base, rh = EXPORT_HEIGHT / segs;
+            for (let r = 0; r < segs; r++) {
+                let cur = 0;
+                const yStart = Math.floor(r * rh), yEnd = Math.floor((r + 1) * rh);
+                while (cur < base) {
+                    let span = Math.floor(Math.random() * 4) + 1;
+                    if (cur + span > base) span = base - cur;
+                    const p = getPixelColor((cur + span/2)/base, (r + 0.5)/segs);
+                    const xStart = Math.floor(cur * uw), xEnd = Math.floor((cur + span) * uw);
+                    blockData.push({
+                        x: xStart, y: yStart, w: xEnd - xStart, h: yEnd - yStart,
+                        color: `rgb(${p.r},${p.g},${p.b})`, label: `${span}/${base}`, r: p.r, g: p.g, b: p.b
+                    });
+                    cur += span;
+                }
+            }
+        } else {
+            const cw = EXPORT_WIDTH / segs, uh = EXPORT_HEIGHT / base;
+            for (let c = 0; c < segs; c++) {
+                let cur = 0;
+                const xStart = Math.floor(c * cw), xEnd = Math.floor((c + 1) * cw);
+                while (cur < base) {
+                    let span = Math.floor(Math.random() * 5) + 1;
+                    if (cur + span > base) span = base - cur;
+                    const p = getPixelColor((c + 0.5)/segs, (cur + span/2)/base);
+                    const yStart = Math.floor(cur * uh), yEnd = Math.floor((cur + span) * uh);
+                    blockData.push({
+                        x: xStart, y: yStart, w: xEnd - xStart, h: yEnd - yStart,
+                        color: `rgb(${p.r},${p.g},${p.b})`, label: `${span}/${base}`, r: p.r, g: p.g, b: p.b
+                    });
+                    cur += span;
+                }
+            }
+        }
+        requestRender();
+    }
+
+    function applyRandomPalette() {
+        const colorMap = new Map();
+        blockData.forEach(b => {
+            const key = `${b.r},${b.g},${b.b}`;
+            if (!colorMap.has(key)) colorMap.set(key, `rgb(${Math.random()*255},${Math.random()*255},${Math.random()*255})`);
+            b.color = colorMap.get(key);
+        });
+        requestRender();
+    }
+
+    function renderCanvas(isTransparent = false) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // 关键1：Canvas层面全局禁用图像平滑，防止边缘出现亚像素空隙
+        ctx.imageSmoothingEnabled = false;
+
+        if (!isTransparent) {
+            ctx.fillStyle = document.getElementById('bgColor').value;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            if (backgroundLayerImage) ctx.drawImage(backgroundLayerImage, 0, 0, canvas.width, canvas.height);
+        }
+
+        ctx.save();
+        ctx.translate(canvas.width/2 + offsetX, canvas.height/2 + offsetY);
+        ctx.scale(currentZoom, currentZoom);
+        ctx.translate(-canvas.width/2, -canvas.height/2);
+
+        const txtColor = document.getElementById('textColor').value;
+        const customTxt = document.getElementById('customTextInput').value.trim();
+
+        blockData.forEach(b => {
+            if ((b.r + b.g + b.b) / 3 < THRESHOLD) {
+                ctx.fillStyle = b.color;
+                // 关键2：移除所有补偿，严格按边界绘制，物理平齐不重叠
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+
+                if (isTextVisible) {
+                    ctx.fillStyle = txtColor;
+                    const fSize = Math.max(20, Math.min(b.w, b.h) * 0.12);
+                    ctx.font = `500 ${fSize}px "Helvetica Neue", Arial, sans-serif`;
+                    const label = customTxt || b.label;
+                    if (ctx.measureText(label).width < b.w - 10) ctx.fillText(label, b.x + 12, b.y + fSize + 12);
+                }
+            }
+        });
+        ctx.restore();
+    }
+
+    function download(format) {
+        if (format === 'jpg') {
+            renderCanvas(false);
+            saveAs(canvas.toDataURL('image/jpeg', 0.92), 'design_high_res.jpg');
+        } else if (format === 'png') {
+            renderCanvas(true);
+            saveAs(canvas.toDataURL('image/png'), 'design_transparent.png');
+            renderCanvas(false);
+        } else if (format === 'svg') {
+            const txtColor = document.getElementById('textColor').value;
+            const customTxt = document.getElementById('customTextInput').value.trim();
+            
+            // 关键3：加入 shape-rendering="crispEdges" 指令，这是矢量导出消除缝隙且不产生重叠的唯一方案
+            // 同时删除了背景背景 rect，实现无背景效果
+            let svg = `<svg width="${EXPORT_WIDTH}" height="${EXPORT_HEIGHT}" viewBox="0 0 ${EXPORT_WIDTH} ${EXPORT_HEIGHT}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">`;
+            svg += `<g transform="translate(${EXPORT_WIDTH/2 + offsetX} ${EXPORT_HEIGHT/2 + offsetY}) scale(${currentZoom}) translate(${-EXPORT_WIDTH/2} ${-EXPORT_HEIGHT/2})">`;
+            blockData.forEach(b => {
+                if((b.r + b.g + b.b)/3 < THRESHOLD) {
+                    // 严格保持平齐，不加 stroke，不加偏移
+                    svg += `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" fill="${b.color}"/>`;
+                    if(isTextVisible) {
+                        const fSize = Math.max(20, Math.min(b.w, b.h) * 0.12);
+                        const label = customTxt || b.label;
+                        // 文字需恢复 auto 渲染，否则文字边缘会呈锯齿状不可读
+                        svg += `<text x="${b.x + 12}" y="${b.y + fSize + 12}" font-family="Arial" font-size="${fSize}" fill="${txtColor}" shape-rendering="auto">${label}</text>`;
+                    }
+                }
+            });
+            svg += `</g></svg>`;
+            const blob = new Blob([svg], {type: 'image/svg+xml;charset=utf-8'});
+            saveAs(URL.createObjectURL(blob), 'design_vector.svg');
+        }
+    }
+
+    function saveAs(url, filename) {
+        const link = document.createElement('a');
+        link.href = url; link.download = filename; link.click();
+    }
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
